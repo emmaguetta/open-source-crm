@@ -7,17 +7,19 @@ import { fileURLToPath } from 'node:url'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
-const DATA_DIR = process.env.CRM_DATA_DIR || resolve(__dirname, '..')
+const DATA_DIR = process.env.CRM_DATA_DIR || resolve(__dirname, '..', 'data')
 
 const FILES: Record<string, string> = {
   contacts: 'contacts.tsv',
   companies: 'companies.tsv',
   calls: 'calls.tsv',
+  events: 'events.tsv',
 }
 
 const VIEWS_FILE = 'crm-views.json'
 const AUDIT_FILE = 'crm-audit.json'
 const LISTS_FILE = 'crm-lists.json'
+const TODOS_FILE = 'todos-state.json'
 
 const NEVER_AUDITED = new Set([
   'id',
@@ -128,6 +130,43 @@ export default defineConfig({
         const viewsPath = resolve(DATA_DIR, VIEWS_FILE)
         const auditPath = resolve(DATA_DIR, AUDIT_FILE)
         const listsPath = resolve(DATA_DIR, LISTS_FILE)
+        const todosPath = resolve(DATA_DIR, TODOS_FILE)
+
+        // To-do state: done timestamps + message drafts (also written by the
+        // build-todo Claude Code skill). Shape: { done: {}, drafts: {} }
+        server.middlewares.use('/api/todos-state', async (req, res) => {
+          if (req.method === 'GET') {
+            try {
+              const content = existsSync(todosPath)
+                ? readFileSync(todosPath, 'utf-8')
+                : '{"done":{},"drafts":{}}'
+              res.setHeader('Content-Type', 'application/json; charset=utf-8')
+              res.setHeader('Cache-Control', 'no-store')
+              res.end(content)
+            } catch (err) {
+              sendJSON(res, 500, { error: `Read todos failed: ${(err as Error).message}` })
+            }
+            return
+          }
+          if (req.method === 'POST') {
+            try {
+              const raw = await readBody(req)
+              const parsed = JSON.parse(raw)
+              if (!parsed || typeof parsed !== 'object') {
+                sendJSON(res, 400, { error: 'Body must be a JSON object' })
+                return
+              }
+              const tmp = todosPath + '.tmp'
+              writeFileSync(tmp, JSON.stringify(parsed, null, 2) + '\n', 'utf-8')
+              renameSync(tmp, todosPath)
+              sendJSON(res, 200, { ok: true })
+            } catch (err) {
+              sendJSON(res, 500, { error: `Write todos failed: ${(err as Error).message}` })
+            }
+            return
+          }
+          sendJSON(res, 405, { error: 'Method not allowed' })
+        })
 
         server.middlewares.use('/api/lists', async (req, res) => {
           if (req.method === 'GET') {

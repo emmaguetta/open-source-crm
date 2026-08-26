@@ -1,0 +1,15 @@
+{
+  "name": "crm-sync",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pulls your LinkedIn DMs, emails, WhatsApp chats and calendar events (via Unipile) into the CRM TSVs.",
+  "scripts": {
+    "accounts": "node --env-file=.env accounts.mjs",
+    "connect-calendar": "node --env-file=.env connect-calendar.mjs",
+    "sync": "node --env-file=.env sync.mjs"
+  },
+  "dependencies": {
+    "unipile-node-sdk": "^1.9.3"
+  }
+}

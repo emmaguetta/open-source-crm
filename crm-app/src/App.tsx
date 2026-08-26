@@ -17,6 +17,7 @@ import { CompanyDetailView } from './views/CompanyDetailView'
 import { ContactDetailView } from './views/ContactDetailView'
 import { PropertiesView } from './views/PropertiesView'
 import { ListsView } from './views/ListsView'
+import { TodosView } from './views/TodosView'
 import {
   fetchViews,
   saveViews,
@@ -31,7 +32,7 @@ import {
 } from './lib/lists'
 import { fetchAudit, type AuditFile } from './lib/audit'
 
-type Tab = 'dashboard' | 'contacts' | 'companies' | 'calls' | 'properties' | 'lists'
+type Tab = 'dashboard' | 'todos' | 'contacts' | 'companies' | 'calls' | 'properties' | 'lists'
 type View =
   | { kind: 'tab'; tab: Tab }
   | { kind: 'company'; id: string }
@@ -191,6 +192,9 @@ export function App() {
             <TabButton active={currentTab === 'dashboard'} onClick={() => goTab('dashboard')}>
               Dashboard
             </TabButton>
+            <TabButton active={currentTab === 'todos'} onClick={() => goTab('todos')}>
+              To Do
+            </TabButton>
             <TabButton active={currentTab === 'contacts'} onClick={() => goTab('contacts')}>
               Contacts
             </TabButton>
@@ -344,6 +348,14 @@ export function App() {
           })()
         ) : view.tab === 'dashboard' ? (
           <DashboardView data={rows} />
+        ) : view.tab === 'todos' ? (
+          <TodosView
+            companies={companies}
+            contacts={contacts}
+            calls={calls}
+            onOpenCompany={openCompany}
+            onOpenContact={openContact}
+          />
         ) : view.tab === 'contacts' ? (
           <TableView
             data={rows}

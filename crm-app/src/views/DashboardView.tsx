@@ -7,7 +7,6 @@ import {
   industryColors,
 } from '../components/Badge'
 import {
-  categorizeJob,
   categoryBarColors,
   categoryColors,
   type JobCategory,
